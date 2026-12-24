@@ -5,9 +5,11 @@ name: Test integrity mcp-android
 # in nsoult-agentic/agents, commit 1479455. Do not edit it here: change it there, copy it again and update
 # the commit above. The fleet's merge gate (gates.json, neil_paths) leaves every .github/ change to Neil,
 # so an agent cannot merge a weaker check.
+# No concurrency group: an `edited` run has the same commit as the run before it, a cancelled run stays among
+# the PR's checks, and the merge gate refuses a PR with a check that is not green.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited] # edited: `tests-removed: <reason>` in the description
+    types: [opened, synchronize, reopened, edited] # edited: reads a new `tests-removed: <reason>` line; an earlier failed run stays, push a commit to clear it
 
 permissions:
   contents: read
@@ -15,6 +17,7 @@ permissions:
 jobs:
   test-integrity:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +26,5 @@ jobs:
       - name: Tests that cannot fail, removed tests
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        # Report-only since 2026-12-15. After a week without a false finding: drop the flag and add
-        # test-integrity to this repo's required_checks in gates.json (agents repo). Uses the runner's node.
-        run: node .github/test-integrity/check.mjs --base HEAD^1 --report-only
+        # Fails on a finding; required by the fleet's merge gate. Uses the runner's node.
+        run: node .github/test-integrity/check.mjs --base HEAD^1
