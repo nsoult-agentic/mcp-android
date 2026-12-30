@@ -83,6 +83,7 @@ import {
   validateSdkPackage,
   validateSerial,
 } from "./validation.js";
+import { refuseWebPageRequest } from "./web-page-request.js";
 import { mintInstallationToken } from "./github-app.js";
 
 const execFile = promisify(execFileCb);
@@ -2336,6 +2337,8 @@ const httpServer = Bun.serve({
     }
 
     if (url.pathname === "/mcp") {
+      const refused = refuseWebPageRequest(req);
+      if (refused) return refused;
       // F16: POST only
       if (req.method !== "POST") {
         return new Response("Method Not Allowed", { status: 405 });
